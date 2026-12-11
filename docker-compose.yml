@@ -1,0 +1,86 @@
+name: voip
+x-kam: &kam
+  build: ./kamailio
+  image: voip-kamailio
+  depends_on: [rtpengine1, rtpengine2, asterisk1, asterisk2]
+  restart: unless-stopped
+  cap_add: [NET_ADMIN, NET_RAW]
+  sysctls: { net.ipv4.ip_nonlocal_bind: 1 }
+  logging: &log { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+x-rtp: &rtp
+  build: ./rtpengine
+  image: voip-rtpengine
+  restart: unless-stopped
+  logging: *log
+x-ast: &ast
+  build: ./asterisk
+  image: voip-asterisk
+  environment: { AMI_SECRET: "${AMI_SECRET:?rode ./instalar.sh}" }
+  restart: unless-stopped
+  logging: *log
+services:
+  kamailio1:
+    <<: *kam
+    container_name: voip-kamailio1
+    environment: { MY_IP: 172.30.0.11, PEER_IP: 172.30.0.12, PRIO: "150", LAN_IP: "${LAN_IP}", ALLOWED_NET: "${ALLOWED_NET}" }
+    networks: { voip: { ipv4_address: 172.30.0.11 } }
+  kamailio2:
+    <<: *kam
+    container_name: voip-kamailio2
+    environment: { MY_IP: 172.30.0.12, PEER_IP: 172.30.0.11, PRIO: "100", LAN_IP: "${LAN_IP}", ALLOWED_NET: "${ALLOWED_NET}" }
+    networks: { voip: { ipv4_address: 172.30.0.12 } }
+  rtpengine1:
+    <<: *rtp
+    container_name: voip-rtpengine1
+    environment: { MY_IP: 172.30.0.21, LAN_IP: "${LAN_IP}", PMIN: "30000", PMAX: "30999" }
+    networks: { voip: { ipv4_address: 172.30.0.21 } }
+  rtpengine2:
+    <<: *rtp
+    container_name: voip-rtpengine2
+    environment: { MY_IP: 172.30.0.22, LAN_IP: "${LAN_IP}", PMIN: "31000", PMAX: "31999" }
+    networks: { voip: { ipv4_address: 172.30.0.22 } }
+  asterisk1:
+    <<: *ast
+    container_name: voip-asterisk1
+    networks: { voip: { ipv4_address: 172.30.0.31 } }
+  asterisk2:
+    <<: *ast
+    container_name: voip-asterisk2
+    networks: { voip: { ipv4_address: 172.30.0.32 } }
+  agente1:
+    build: ./sipp
+    image: voip-sipp
+    container_name: voip-agente1
+    restart: unless-stopped
+    command: [sipp, -sn, uas, -p, "5060", -nostdin, -rtp_echo]
+    networks: { voip: { ipv4_address: 172.30.0.41 } }
+  agente2:
+    image: voip-sipp
+    container_name: voip-agente2
+    restart: unless-stopped
+    depends_on: [agente1]
+    command: [sipp, -sn, uas, -p, "5060", -nostdin, -rtp_echo]
+    networks: { voip: { ipv4_address: 172.30.0.42 } }
+  testador:
+    image: voip-sipp
+    container_name: voip-testador
+    depends_on: [agente1]
+    init: true
+    command: [sleep, infinity]
+    networks: { voip: {} }
+  painel:
+    build: ./painel
+    image: voip-painel
+    container_name: voip-painel
+    restart: unless-stopped
+    init: true
+    logging: *log
+    environment: { TZ: "${TZ_LOCAL:-Europe/Lisbon}", MEU_IP: 172.30.0.50, AMI_SECRET: "${AMI_SECRET}", PAINEL_SENHA: "${PAINEL_SENHA:?rode ./instalar.sh}", SLA_SEGUNDOS: "${SLA_SEGUNDOS:-60}", RETENCAO_NUMERO_DIAS: "${RETENCAO_NUMERO_DIAS:-30}", RETENCAO_REGISTO_DIAS: "${RETENCAO_REGISTO_DIAS:-365}" }
+    volumes: [painel-dados:/data]
+    ports: ["${PAINEL_BIND:-127.0.0.1}:8088:8088"]
+    networks: { voip: { ipv4_address: 172.30.0.50 } }
+volumes:
+  painel-dados:
+networks:
+  voip:
+    ipam: { config: [ { subnet: 172.30.0.0/24, ip_range: 172.30.0.128/25 } ] }
