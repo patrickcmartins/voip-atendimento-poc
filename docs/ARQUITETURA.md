@@ -29,7 +29,7 @@
 
 - Uma máquina só não é alta disponibilidade real. Produção pede pelo menos 2 servidores.
 - Cada Asterisk tem a sua própria fila: a ordem de chegada não é global, e um mesmo agente pode receber duas chamadas (aparece no painel como "2 chamadas").
-- Os agentes são simulados. Falta ligar um softphone real: `LAN_IP` já existe na configuração, mas isso não está pronto.
+- Os agentes da fila são simulados. O softphone liga-se só à operadora simulada, para fazer chamadas.
 - A voz da saudação é sintética e simples; troque `saudacao.wav`.
 - Sem criptografia da voz (TLS/SRTP). Obrigatório discutir antes de ligar à operadora.
 - O painel tem uma senha única, e o registo de acessos mostra o IP do Docker, não o da pessoa.
@@ -45,6 +45,14 @@ Estimativa, **a confirmar com o volume real**: 40.000 clientes, 2% ligam por dia
 
 Isso dimensiona **linhas**. O número de agentes é outra conta: no pico normal são precisas pelo menos 11 pessoas (ou IA) em simultâneo.
 
-## Onde a IA entra
+## IA por telefone
 
-No `asterisk/extensions.conf`, a linha `Queue(suporte...)` dá lugar à IA. O resto não muda.
+```
+telemóvel -> operadora simulada -> Kamailio -> rtpengine -> Asterisk -> ponte.py -> Whisper, Claude, Piper
+```
+
+- A ponte corre fora do Docker, com o Claude Code já autenticado e **sem ferramentas**.
+- Cerca de 4 s até responder (medido numa chamada). Até 2 chamadas ao mesmo tempo, as outras vão para a fila.
+- Se a IA falhar ou o cliente pedir uma pessoa, a chamada segue para a fila.
+- Não conhece o software: só faz triagem. Falta dar-lhe os artigos de ajuda.
+- É uma peça única, sem reserva. Para produção: API do Claude e voz em tempo real.

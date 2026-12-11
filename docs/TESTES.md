@@ -12,4 +12,6 @@
 
 Na sonda de failover entra uma chamada nova por segundo.
 
-**Não testado:** operadora real, softphone, chamadas em curso durante uma queda, carga por horas, qualidade de áudio ouvida por uma pessoa, e a máquina de destino.
+**IA:** numa chamada automática com fala sintética, entendeu o problema e respondeu em 3,6 s, com erros de transcrição ("dá um erro" virou "da alma erro").
+
+**Não testado:** operadora real, chamadas em curso durante uma queda, carga por horas, qualidade de áudio ouvida por uma pessoa, e a máquina de destino.

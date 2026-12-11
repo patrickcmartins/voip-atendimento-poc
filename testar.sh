@@ -4,7 +4,7 @@
 cd "$(dirname "$0")"; erro=0
 T="docker exec voip-testador"
 totais() { for n in 1 2; do docker exec voip-rtpengine$n rtpengine-ctl -ip 127.0.0.1 -port 9900 list totals 2>/dev/null | grep -iE 'total relayed packets *(\(total\))? *:|relayed packet errors' | sed "s/^/  rtpengine$n: /"; done; }
-sip() { $T sipp 172.30.0.10:5060 -sf /cliente.xml -s 211234567 -nostdin -min_rtp_port 10000 -max_rtp_port 19999 "$@" > /tmp/voip-sipp.$$ 2>&1; rc=$?; grep -E 'Successful call|Failed call|Peak was' /tmp/voip-sipp.$$ | tail -3; rm -f /tmp/voip-sipp.$$; return $rc; }
+sip() { $T sipp 172.30.0.10:5060 -sf /cliente.xml -s 211234500 -nostdin -min_rtp_port 10000 -max_rtp_port 19999 "$@" > /tmp/voip-sipp.$$ 2>&1; rc=$?; grep -E 'Successful call|Failed call|Peak was' /tmp/voip-sipp.$$ | tail -3; rm -f /tmp/voip-sipp.$$; return $rc; }
 chamada() { echo "== 1 chamada"; sip -m 1 -d 6000 -timeout 20s && echo PASSOU || { echo FALHOU; erro=1; }; }
 carga() { local n=${CANAIS:-64}; echo "== $n simultaneas"; sip -m $n -l $n -r 8 -d 30000 -timeout 90s && echo PASSOU || { echo FALHOU; erro=1; }; totais; }
 failover() {

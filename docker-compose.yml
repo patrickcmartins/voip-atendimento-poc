@@ -79,8 +79,18 @@ services:
     volumes: [painel-dados:/data]
     ports: ["${PAINEL_BIND:-127.0.0.1}:8088:8088"]
     networks: { voip: { ipv4_address: 172.30.0.50 } }
+  operadora: # so para o teste com telemovel: docker compose --profile telefone up -d
+    profiles: [telefone]
+    build: ./operadora
+    image: voip-operadora
+    container_name: voip-operadora
+    restart: unless-stopped
+    logging: *log
+    environment: { TELEFONE_SENHA: "${TELEFONE_SENHA:-}", LAN_IP: "${LAN_IP}" }
+    ports: ["${LAN_IP}:5060:5060/udp", "${LAN_IP}:10100-10149:10100-10149/udp"]
+    networks: { voip: { ipv4_address: 172.30.0.60 } }
 volumes:
   painel-dados:
 networks:
   voip:
-    ipam: { config: [ { subnet: 172.30.0.0/24, ip_range: 172.30.0.128/25 } ] }
+    ipam: { config: [ { subnet: 172.30.0.0/24, ip_range: 172.30.0.128/25, gateway: 172.30.0.128 } ] }

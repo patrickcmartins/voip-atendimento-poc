@@ -6,5 +6,5 @@ export const dur = s => { if (s == null || !isFinite(s)) return '–'; s = Math.
 export const pct = v => v == null ? '–' : (v * 100).toLocaleString('pt-PT', { maximumFractionDigits: 1 }) + '%'
 export const n = v => v == null ? '–' : Number(v).toLocaleString('pt-PT')
 export const hora = t => new Date(t).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-export const STATUS = { atendida: ['✓', 'Atendida', 'bom'], abandonada: ['✕', 'Desistiu na fila', 'mau'], saudacao: ['–', 'Desligou na saudação', 'neutro'], interrompida: ['!', 'Interrompida', 'aviso'] }
+export const STATUS = { atendida: ['✓', 'Atendida', 'bom'], ia: ['✦', 'Atendida pela IA', 'neutro'], abandonada: ['✕', 'Desistiu na fila', 'mau'], saudacao: ['–', 'Desligou na saudação', 'neutro'], interrompida: ['!', 'Interrompida', 'aviso'] }
 export function periodo(p) { const d = new Date(); d.setHours(0, 0, 0, 0); if (p > 1) d.setDate(d.getDate() - p + 1); return { de: d.getTime(), ate: Date.now() } }

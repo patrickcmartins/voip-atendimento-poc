@@ -46,6 +46,29 @@ docker compose ps       # 10 containers "Up"
 
 Abra **http://localhost:8088**.
 
+## 5. IA por telefone (opcional)
+
+Precisa do Claude Code com sessão iniciada e de cerca de 2 GB livres:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -fsSL https://claude.ai/install.sh | bash
+claude               # entre na conta uma vez e saia com /exit
+./instalar-ia.sh     # mostra os dados da conta SIP e deixa a IA ligada
+```
+
+No Zoiper, crie a conta SIP com os dados mostrados (UDP, mesmo Wi-Fi) e ligue para **211234567**. Use fones. O número 211234500 vai direto para a fila, sem IA.
+
+**Se o Zoiper não registar ou a IA não atender**, pode ser a firewall da máquina. Com ufw:
+
+```bash
+sudo ufw allow from 172.30.0.0/24 to any port 9092 proto tcp
+```
+
+Numa rede de empresa, o Wi-Fi pode bloquear a conversa entre aparelhos; nesse caso fale com quem gere a rede.
+
+> Confirme com a empresa antes de usar: o texto das chamadas vai para o Claude. Use só dados fictícios. A conta pessoal do Claude serve para testar; para clientes reais, use a API.
+
 ## Demonstrar a alta disponibilidade
 
 Com `./demo.sh` rodando num terminal e o painel aberto:

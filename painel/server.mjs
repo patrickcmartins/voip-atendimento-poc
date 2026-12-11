@@ -45,9 +45,10 @@ function evento(no, e) {
     case 'Newchannel': if (e.Context === 'entrada') salvar(pega(no, e)); break
     case 'QueueEntry': { const x = pega(no, e); if (x.atendida) break; x.status = 'espera'; x.fila ??= now() - (+e.Wait || 0) * 1000; x.inicio = Math.min(x.inicio, x.fila); salvar(x); break }
     case 'QueueCallerJoin': { const x = pega(no, e); x.status = 'espera'; x.fila = now(); salvar(x); break }
+    case 'UserEvent': if (e.UserEvent === 'IA' && c) { c.ia = true; c.status = 'ia'; salvar(c) } break
     case 'QueueCallerAbandon': if (c) c.abandonou = true; break
     case 'AgentConnect': { const x = pega(no, e); x.status = 'falando'; x.atendida = now(); x.agente = curto(e.MemberName); salvar(x); break }
-    case 'Hangup': if (c) termina(c, c.atendida ? 'atendida' : c.fila ? 'abandonada' : 'saudacao'); break
+    case 'Hangup': if (c) termina(c, c.atendida ? 'atendida' : c.fila ? 'abandonada' : c.ia ? 'ia' : 'saudacao'); break
     case 'QueueMember': case 'QueueMemberStatus': case 'QueueMemberPause': {
       const n = curto(e.Name || e.MemberName), m = membros.get(n) || { nome: n, nos: {} }
       m.nos[no] = { status: +e.Status, pausado: e.Paused === '1' }; membros.set(n, m)
@@ -104,7 +105,7 @@ const linhas = (de, ate) => db.prepare('SELECT * FROM chamadas WHERE inicio>=? A
 const espera = c => ((c.atendida || c.fim) - c.fila) / 1000, conversa = c => (c.fim - c.atendida) / 1000
 function resumo(l) {
   const at = l.filter(c => c.status === 'atendida' || c.atendida), ab = l.filter(c => c.status === 'abandonada'), fila = at.length + ab.length
-  return { total: l.length, atendidas: at.length, abandonadas: ab.length, saudacao: l.filter(c => c.status === 'saudacao').length, interrompidas: l.filter(c => c.status === 'interrompida').length,
+  return { total: l.length, atendidas: at.length, abandonadas: ab.length, ia: l.filter(c => c.status === 'ia').length, saudacao: l.filter(c => c.status === 'saudacao').length, interrompidas: l.filter(c => c.status === 'interrompida').length,
     taxaAbandono: fila ? ab.length / fila : null, esperaMedia: media(at.filter(c => c.fila).map(espera)), esperaP95: p95(at.filter(c => c.fila).map(espera)),
     conversaMedia: media(at.map(conversa)), sla: fila ? at.filter(c => c.fila && espera(c) <= SLA).length / fila : null }
 }
@@ -119,7 +120,7 @@ function relatorio(de, ate) {
     dias: Object.entries(dias).map(([d, x]) => ({ d: +d, ...resumo(x) })),
     agentes: Object.entries(ag).map(([nome, x]) => ({ nome, atendidas: x.length, conversaMedia: media(x.map(conversa)), conversaTotal: x.reduce((s, c) => s + conversa(c), 0) })).sort((a, b) => b.atendidas - a.atendidas) }
 }
-const STATUS = ['atendida', 'abandonada', 'saudacao', 'interrompida']
+const STATUS = ['atendida', 'ia', 'abandonada', 'saudacao', 'interrompida']
 function lista(q, limite, pulo) {
   let w = 'inicio>=? AND inicio<? AND fim IS NOT NULL', p = [+q.get('de') || inicioDia(now()), +q.get('ate') || now()]
   if (STATUS.includes(q.get('status'))) { w += ' AND status=?'; p.push(q.get('status')) }

@@ -1,3 +1,6 @@
 .env
 node_modules/
 dist/
+ia/.venv/
+ia/modelos/
+__pycache__/

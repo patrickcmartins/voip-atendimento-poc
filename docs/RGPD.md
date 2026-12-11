@@ -13,6 +13,12 @@ Com clientes em Portugal aplica-se o **RGPD**. A LGPD só entra se também atend
 | Logs | Sem números de telefone nos logs do Kamailio e do Asterisk |
 | Acesso | Painel com senha, aberto só na própria máquina por padrão |
 
+## IA por telefone
+
+- A voz é convertida em texto **na própria máquina**; só o **texto** vai para o Claude (Anthropic).
+- Nada é gravado em disco. `IA_LOG=1` mostra as frases no terminal: só para testes com dados fictícios.
+- Antes de clientes reais: API com contrato de tratamento de dados e avaliação de impacto.
+
 ## O que falta antes de clientes reais
 
 - [ ] Definir a base legal e atualizar a política de privacidade
